@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Revo Line Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f0c29, #1a1a4e, #24243e);
+      font-family: 'Segoe UI', sans-serif;
+      color: #fff;
+      padding-bottom: 90px;
+    }
+
+    .header {
+      background: linear-gradient(90deg, #f7971e, #ffd200);
+      padding: 14px 20px 14px;
+      box-shadow: 0 4px 20px rgba(247,151,30,0.4);
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; gap: 14px;
+    }
+    .header-logo {
+      background: #fff; border-radius: 10px; padding: 6px 10px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    .header-logo img { width: 90px; height: auto; display: block; }
+    .header-text { display: flex; flex-direction: column; }
+    .header-title { font-size: 14px; font-weight: 900; color: #1a1a1a; line-height: 1.3; }
+
+    .date-card {
+      background: rgba(255,255,255,0.07);
+      margin: 14px 14px 0; border-radius: 14px;
+      padding: 10px 16px; display: flex; align-items: center; gap: 10px;
+      border: 1px solid rgba(255,210,0,0.2);
+    }
+    .date-label { font-size: 10px; color: #ffd200; letter-spacing: 1px; }
+    input[type="date"] {
+      background: transparent; border: none; color: #fff;
+      font-size: 15px; font-weight: 700; outline: none; cursor: pointer; width: 100%;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1) sepia(1) saturate(2) hue-rotate(10deg); opacity: 0.6; cursor: pointer;
+    }
+    .today-badge {
+      margin-left: auto; background: #ffd200; color: #1a1a1a;
+      font-size: 9px; font-weight: 800; padding: 3px 8px;
+      border-radius: 20px; letter-spacing: 1px; white-space: nowrap;
+    }
+
+    .tabs {
+      display: flex; margin: 12px 14px 0;
+      background: rgba(255,255,255,0.05); border-radius: 12px; padding: 4px; gap: 4px;
+    }
+    .tab-btn {
+      flex: 1; padding: 10px 0; border-radius: 10px; border: none;
+      background: transparent; color: #aaa; font-weight: 800; font-size: 13px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .tab-btn.active { background: linear-gradient(90deg,#f7971e,#ffd200); color: #1a1a1a; }
+
+    /* LOCK BANNER */
+    .lock-banner {
+      margin: 12px 14px 0;
+      background: rgba(239,83,80,0.15);
+      border: 1px solid rgba(239,83,80,0.4);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .lock-banner-text { font-size: 12px; color: #ef9a9a; font-weight: 600; }
+    .edit-btn {
+      background: linear-gradient(90deg,#f7971e,#ffd200);
+      color: #1a1a1a; border: none; border-radius: 20px;
+      padding: 7px 16px; font-size: 12px; font-weight: 900;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .editing-banner {
+      margin: 12px 14px 0;
+      background: rgba(255,183,77,0.15);
+      border: 1px solid rgba(255,183,77,0.4);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .editing-banner-text { font-size: 12px; color: #ffe082; font-weight: 600; }
+    .done-btn {
+      background: #43a047; color: #fff; border: none; border-radius: 20px;
+      padding: 7px 16px; font-size: 12px; font-weight: 900;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+
+    /* TABLE - WHITE BACKGROUND */
+    .table-wrap { margin: 12px 14px 0; }
+    .table-header {
+      display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr;
+      background: #1a73e8;
+      border-radius: 12px 12px 0 0;
+      padding: 10px 8px;
+    }
+    .table-header span {
+      font-size: 9px; font-weight: 900; letter-spacing: 1.5px;
+      color: #fff; text-align: center;
+    }
+    .table-header span:first-child { text-align: left; padding-left: 4px; }
+
+    .model-row {
+      display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr;
+      padding: 10px 8px;
+      border: 1px solid #e0e0e0;
+      border-top: none; align-items: center;
+      background: #fff;
+    }
+    .model-row:nth-child(even) { background: #f5f5f5; }
+    .model-row:last-child { border-radius: 0 0 12px 12px; }
+    .model-name { font-size: 11px; font-weight: 700; color: #1a1a1a; padding-left: 4px; }
+
+    .counter { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .counter-val { font-size: 20px; font-weight: 900; line-height: 1; min-width: 28px; text-align: center; }
+    .counter-btns { display: flex; gap: 5px; }
+    .btn-minus, .btn-plus {
+      width: 28px; height: 28px; border-radius: 8px; border: none;
+      font-size: 18px; font-weight: 900; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      line-height: 1; transition: transform 0.1s;
+    }
+    .btn-minus:active, .btn-plus:active { transform: scale(0.88); }
+    .btn-minus { background: #ffebee; color: #e53935; }
+    .btn-plus  { background: #e8f5e9; color: #43a047; }
+    .btn-minus:disabled, .btn-plus:disabled {
+      opacity: 0.3; cursor: not-allowed;
+    }
+
+    /* LOCKED state - show value only, no buttons */
+    .counter-locked { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .counter-locked-val { font-size: 20px; font-weight: 900; line-height: 1; min-width: 28px; text-align: center; }
+    .counter-locked-label { font-size: 8px; color: #bbb; }
+
+    /* SUMMARY */
+    .summary {
+      margin-top: 12px;
+      background: #fff;
+      border-radius: 14px; padding: 14px 18px;
+      border: 1px solid #e0e0e0;
+    }
+    .summary-title { font-size: 10px; color: #1a73e8; letter-spacing: 2px; font-weight: 800; margin-bottom: 10px; }
+    .summary-stats { display: flex; gap: 16px; flex-wrap: wrap; }
+    .stat-item { text-align: center; }
+    .stat-val   { font-size: 26px; font-weight: 900; line-height: 1; }
+    .stat-label { font-size: 9px; color: #888; letter-spacing: 1px; margin-top: 2px; }
+
+    /* HISTORY */
+    .history-wrap { margin: 14px; }
+    .history-empty { text-align: center; padding: 40px; color: #888; font-size: 14px; line-height: 1.8; }
+    .history-card {
+      background: rgba(255,255,255,0.05); border-radius: 12px;
+      padding: 12px 16px; margin-bottom: 10px;
+      border: 1px solid rgba(255,210,0,0.15); cursor: pointer;
+      display: flex; align-items: center; gap: 14px; transition: background 0.15s;
+    }
+    .history-card:active { background: rgba(255,255,255,0.1); }
+    .history-date-box {
+      background: linear-gradient(135deg,#f7971e,#ffd200); border-radius: 10px;
+      width: 44px; height: 44px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .history-day   { font-size: 15px; font-weight: 900; color: #1a1a1a; line-height: 1; }
+    .history-month { font-size: 8px; color: #555; font-weight: 700; }
+    .history-info  { flex: 1; }
+    .history-info-title { font-size: 13px; font-weight: 700; color: #fff; }
+    .history-info-sub   { font-size: 11px; color: #aaa; margin-top: 3px; }
+    .history-arrow { color: #ffd200; font-size: 20px; }
+    .history-footer { text-align: center; color: #666; font-size: 10px; margin-top: 16px; }
+
+    .toast {
+      position: fixed; bottom: 90px; left: 50%;
+      transform: translateX(-50%); color: #fff;
+      padding: 10px 24px; border-radius: 30px; font-size: 13px; font-weight: 700;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4); z-index: 999;
+      animation: fadeUp 0.2s ease; white-space: nowrap;
+    }
+    .toast.add    { background: #43a047; }
+    .toast.remove { background: #e53935; }
+    .toast.lock   { background: #e53935; }
+    @keyframes fadeUp {
+      from { opacity:0; transform: translateX(-50%) translateY(10px); }
+      to   { opacity:1; transform: translateX(-50%) translateY(0); }
+    }
+    .hidden { display: none !important; }
+
+    /* PDF DOWNLOAD BUTTON */
+    .pdf-btn-wrap { margin: 12px 14px 0; }
+    .pdf-btn {
+      width: 100%; padding: 14px;
+      background: linear-gradient(90deg, #1a73e8, #0d47a1);
+      color: #fff; border: none; border-radius: 14px;
+      font-size: 15px; font-weight: 900; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      box-shadow: 0 4px 15px rgba(26,115,232,0.4);
+      transition: transform 0.1s;
+    }
+    .pdf-btn:active { transform: scale(0.97); }
+
+    /* PDF PRINT STYLES */
+    @media print {
+      body { background: #fff !important; color: #000 !important; padding: 0; }
+      .header { background: none !important; box-shadow: none; position: static; }
+      .header-logo img { width: 80px; }
+      .header-title { color: #000 !important; font-size: 16px; }
+      .date-card, .tabs, .lock-banner, .editing-banner, .pdf-btn-wrap, .toast, #historyTab { display: none !important; }
+      #entryTab { display: block !important; }
+      .table-wrap { margin: 8px 0 0 !important; }
+      .table-header { background: #1a73e8 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; border-radius: 0; }
+      .model-row { background: #fff !important; border: 1px solid #ccc !important; break-inside: avoid; }
+      .model-row:nth-child(even) { background: #f5f5f5 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .counter-btns, .btn-minus, .btn-plus { display: none !important; }
+      .counter { gap: 0; }
+      .counter-val, .counter-locked-val { font-size: 16px !important; }
+      .summary { border: 1px solid #ccc !important; margin-top: 8px !important; break-inside: avoid; }
+      .print-date { display: block !important; }
+    }
+    .print-date { display: none; font-size: 11px; color: #888; margin: 4px 14px 0; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">
+    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAioAAAIqCAMAAAA97pGBAAAAllBMVEX///8UCpoAAJQAAJbIx+RbV7IAAJISB5oAAJmbmcrLyubf3vCKh8RHQqsPAJz9/P/V1Oo/Oqju7fjPzufk4/IAAI2kotL39/y/vd93dL1CPairqdWxr9jo5/R+e8Dy8vm7ud1wbbooIKAeFZ5iX7STkcpTT6+DgMJhXbQ2MKQvKaKZlsy8u95zcLs5NKVqZrdNSKwlHaBBETkJAAAPX0lEQVR4nO3daUPazBbAcZjRZMQFxFaoYnHXauvy/b/cJWSbJOckA/e5j/Tm/3vRFzVkPUxmziwMBgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwJaafp00vk68+LeyeaWSborOvPi3snmk0bDKEChoIFQQiVBCIUEEgQgWBCBUEIlQQiFBBIEIFgQgVBCJUEIhQQSBC5V8xncyvF4v52dX4q89mayGhMj3c+/177+xq+UXn+Jc7e3h0xhhrbfLv6dN89tVntJ2OUBmPHj5ccokJ646fFt++8mz/FYd7omX3Jiv12zP5ebK6b3Fxa+NVwNj7edvxR9J+K1vMpC0O1R1O5FP1I3apXlDpt20Jlb0b519nHLvVhd4e1V5Pc3HH6UYz+Y/6Ze2A18gIvvtP60TaYr3VVWVX84vINm9w7MzwXD382Er7rYTg4ntzi2hf3aNyqv4pTIQ91kmRkoXK+Z2xcfOPq0Lm7nXqHUY8SvRr/bdD+Y9PHU/rSx3I92RUbnFtpC1W7E9/R5M345QNnXUL5fBX0s5tJbT2hd26X9r17Mln6479U9WuqEsSKtcn6nUm0XJTFgziUbITORT/aI9CH9tX6A6VX9qdMV6hMv4ZqTdwJTbHV81jr4ykW+Y+vC1m0jc4dloV6Ea8nurJbh8qk9m+HijrE7PmPi8TexcqZ1L9bn1dN+VeDu+UJ1TeIiMWLJfi5yKvqiQXakapRY6dEFjrsz0oNwoJlVh8QVx2XufqSOZPGse9CxWp/E+3KZ/WorVIScXRT+HwT+Lh7WW5xbt8gnvCzlZ+a1Hg3sqNAkIldoNxw+DQdl9n8hpKD9O3UPmmFirvxT5eI+WrXNupUBeVA9GVW87kYsIqNeV79VtvykpEWKg0TYMiZWgf0s37Fio/tHsfFbf+QYumxp14bBx+KN782BZvIKWaaqUiSqnYZJ94KLbaNlTUWlv1oyZrBvUsVKbavbfP+R7OQyNl9aF6ubJUdm+u8y2UUK3UfEsLPQjcXbHVlqEivyybF5kXtz0LlQe1UMkn2u2FR8pqv7XEgXzH/LebUk2Nh+LVPLZ8700xNXC7UPlmgl6zZUq3X6Ey1gqV4lutFjuy6LpydK0WGrusu+hM28BKHS/Lthgon8N2oaI1w2vKlE+/QuVcuz3FV/Qi6P1dKF7kbUcfli0ctdA30vRhuemdcUVBtFWoLANLT1skBfoVKp9KIBSFyvmm2axqdeWP9mztj3QDudqbbHAtXMxxa9wWb4atQkX91tQ+aIvu9F6FipqlyENJq5a2iPzeQ/XZZo9qon6VvQZNQewN9j6St5q2ChUlv+Ssq/zBlrWxXoWK9nZxF9mnf4Z91SqfvfWOruVW8yJArVVXcsW5ji9+fJJtt1WoyKdq3v68vxiv+zAqE5N9ChWtTlnUJKaBjYLqh8sMf0sxkH479UyGe2ley1tHvSk/7W1CRezXHNrfyd9mez9c1jXkvNRRn0JFy+kXj+lo80Kl0ivc8szc5yBpn6p/j23jUrSWdyEvibYJFfEzZXZnfH28Hrfgdzj0KFTUB1UkyPT3R5uy8bJoCbUkEd/2RokaXdWvXYGbVzm3CZXuLvDJc+TWAZ7rUahoOf2iUJm3fOmdHkZ566a9VErqradtoTSqX8ptZ7vdrN8X/1yo1LqiDp+/e/3XPQqVpVYRKSobWlIqtubu16eVR5L5j+G55eGuAnLamlG7rF1JQADY+9Atw15Aqz2+nPuDHCsDTfsTKlrro+xMUQoO6w6Sl8Py+k15JMUbqLX/zVy1ZtRsfXBhQMUpNuuRJNUBk+JFNEJFC9tkmOTN9XQg6E2oqIOEikLlUG6/mJsiCXUuP4d8mJEywCDf6lIdKpNw9a7HOCBvnJ77cnTmiaWTaDaWT9RzddZGbwfNUX69CRXtK+3y7IRSKTX+5c7FWHFZr3RLAyfZ6rT12VfyM4OWln3lQ8KQGTEGmqEiD7HKWWse65Wn3oSKVkksa3Ji/4yrjkk5EBsOWb1YGYtSbNb619hWh9cGZQNrXVBrgaHSMr4hO11zXJ3d0ZNQOdMeY9Hnq/T41we9ShGXD6IO7FZRmOqkmThoZ43KcHCozLrTjS7643+iJ6Ey0XpnvOHMUrK0UcKL4ZANn9+iW8DfSWUqWkcJVZzf8aAuMFSCRjbZF68J1I9QsVo6y59VcSeESmPMq3hPsgKhvSO4iz8GP3g0SWWSRyo0VIJG5tjP8v70I1Rirb7vdeiKTaTGSPqZGCppa3m4VbK3OJUf3mHU9lrjU43x26GhEjbgwl4U2/cjVKz2JfU6cORQqS8rMdbn/m4xgqFyjqfeYVoSx7ULaHQzBofKYD+k5DLFl6kfoWLOtLlR5QDpsZSQKP+cEVNXaamy9SS/VBx7hxEndYjvt6g+2Sw8VFo7GopPmp7NLpxorROvWJEaN42LFaubaV1FnQwdyJYN37HYJr+RYqUxJmqDUBkfh1Rt85E0PQmVkToAu2x4SLVSF9f2L77J0jHU+rilMN7LTow6MxLPsP4G2iBUVs2g7nmU/ZsHpHWplMWKmL801WqjmJCNT9a5mdBGi6Yc8CyOrIntWLyGqLaIyUahMpicts9vH5Y1596EijrCrShWxAZ1bCtPQhyYlt2ul/+qrey/SsRJHe5DfvvVn8dmobJ6pX6Y9gmpecK6N6Gijqa3+URxOevlXBkryrs96xQW17ORj7n6jLDtfX4csTdqFUkzqUPTm2a4tmmoDAZX5xemJVzi3k1vVzqOy2JFmaDlzGuWhporyfZ0hNGVsH+njWCJhVdMOeTsQ+xiOFOSfLUGfXCo+GNRlvOnU6O9irJGlpjqcWkTX279/a2hog6tLYoVpe0YW/d+vrh8ulVv5fqmS+PKzJ4yRflU6ug22XmIQ6RjM1ZqzrWRLqGhsjSvtf9YfChfhTQWxVCJ03abXBP8a0NFHiM4LFOy6mDWeP2jkOp6X+mIVOnhR2N5tJM9EgMry2CIDft1jUEcmVALg9BQebX2rr6ckPzEs+SS1PGRLPTyTU38SpObdkfbiP23jtpK+3gTVda7K3S/rR6Q3ClnRtKx8jehWHdedxHJ+f5q70NoqKx25czndfU/xQ9noaJ0cVlz4rQb2+z33iFtoaJmy6PsXot1hC75QBOp9qE0WlYfGQs1m6xVKkdsmhEWB0pUeo9CQyVN3Thzd+7XWcQhdFkoqskA8UPrDzaGlu+S1tmF6pTlrE8suOfFlz8oIdm7+pO4mE7yMhEaR9nMUrnRnj5r8d1UnUMUGCp5xcxZ+z7Px+wod++w5Y9tzE6vq90aKpddtZWwdYwq4mwYgBQTyUtDqkwnxYdQPmQJDDE/kw3KlFsalaEuYaHirZ4YW2MeH6739hb78v2J0mIzcAiNd87CjMkd0hoqatd+PkJovsk6PKl8krmUWUgeoVQOJAlWYRxUmiGRG/X5a18MBG8du9BQqfZHrpe/1lIr+RNvWW1MVn0x7pz2RTPUbpo8N9G2TJKoWENHenklJbfw5NfPTQqh9VwNpRWStY7upROsjMsNCpWrDWZnF43x1hkH0jm3LjH/5dpDRZ02lhcrm9zCdM8L/cBpGDUfnU2GrIqhlVRdxfHiRUpWnnjgL6IbFCqB68ClO89TfBt2nQvTsHdKx1pw6vDXKNtCrc7IypV4hGmu6fNt/mHd+JTaOcl6PEreMx8JIC+m6g8BDgkVtZ9d2ndZ4wiZmuSd804n4DpDRU2dFDO72+fH1D81LEr+CyFU1kVV47uYJjjFavCrukhyUWzIkeC1NUJCZZO5Bd7oro3WtJKXt9shXevWqmsGR3kx+yv8Nsbe1A8huZDWeBtd2tlC1kLyM6meyqOAy3US5OyGl+wKCRUtayCo/FKEnLCV1fsNdk5XqKhLbBXFyiz4fsRR2VE3FY6bjcGvJ4mzdLfUWn5Teh+8qYfyHEhvuYuAUNkkf1QZDqP+QIFwRuqPkeyKzjX21YxsMUl9eRtWrjg/oS71zmQtgHqzKzsZodq0eqDyyh7eYtnyckvDqBhtGRAqG2Sla2XDQ2iQxVb+aZMd0hkqaiKpnHK61DqLqttbv/Nf+rJnWc5aFOXzGcXW8pWyRNt1eSR5Rm05yaM7VGb6Tx01Dlxfou49LFbiaKdz+mvdvwekrnATlUvHvne3me1LZbqwkA3Jsx21xF8+gkmKWas0Yv2pyXIjrpwaElJXmasDKmrHbS5mGBQrTvslkl3SHSrqvG5/JvtC+Cm66r2o/X6CMIapqGBU/5bXQMWBY+350jWlolHUsMOytYu77mBxkdTcfegeuW3dTv9oYaY7VAYnAcXKYLrfckecua1PJRPaFEXoVdNm+cSdDfLklQyFVIEepg3t9PICByEsOkqW2J7IRcNo2H7mLnr/K3429sA4QeXNKW+yUv3RltFFJN8SZ06a4zAiYXd5F8iV/0dbrHd+a5XzaJ5+JUP+Jn7O5sMtnfRnK2VO9/al3/HMLtKaI/VnpV/1cV6xi073v5qytnjcF3z4K9jPxE3Wm1Vn6o3ura1VM5Ofz70Qforu6qO5t8diu2f/f4smxU/tNJp7qiSzzuXzz09e2YV4t6YHp6b52ONkla+HtgTa7OBl9bnGFykZLfj8lwTKP216uW+Te7kKmDi5D8a+vf4Nr+ENXF3eD9c/OZ6VPslFvjx1P+/Jw1t2a5J749Zd0yfvix3P0P5PjSeLnx+rl447Ob05H/1/3onpaHH0fnz7+fl5+vx0eSYuGihYni2O9l9OVvfGfX78OJ/vfCYFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgOw/yijanHC/KYkAAAAASUVORK5CYII=" alt="Komatsu" />
+  </div>
+  <div class="header-text">
+    <div class="header-title">Fab. Parts Availability Status</div>
+  </div>
+</div>
+
+<div class="date-card">
+  <span style="font-size:18px">📅</span>
+  <div style="flex:1">
+    <div class="date-label">SELECTED DATE</div>
+    <input type="date" id="dateInput" />
+  </div>
+  <span class="today-badge hidden" id="todayBadge">TODAY</span>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" id="tabEntry"   onclick="switchTab('entry')">📝 Data Entry</button>
+  <button class="tab-btn"        id="tabHistory" onclick="switchTab('history')">📊 History</button>
+</div>
+
+<!-- LOCK BANNER (old date) -->
+<div class="lock-banner hidden" id="lockBanner">
+  <div class="lock-banner-text">🔒 Past date — Read only</div>
+  <button class="edit-btn" onclick="enableEdit()">✏️ Edit</button>
+</div>
+
+<!-- EDITING BANNER (old date, edit mode) -->
+<div class="editing-banner hidden" id="editingBanner">
+  <div class="editing-banner-text">✏️ Edit mode — Past date</div>
+  <button class="done-btn" onclick="disableEdit()">✅ Done</button>
+</div>
+
+<div id="entryTab">
+  <div class="table-wrap">
+    <div class="table-header">
+      <span>MODEL</span><span>PDI</span><span>OK TAG</span><span>ASSY SHOP</span>
+    </div>
+    <div id="modelRows"></div>
+  </div>
+  <div class="table-wrap">
+    <div class="summary" id="summaryCard"></div>
+  </div>
+  <div class="pdf-btn-wrap">
+    <button class="pdf-btn" onclick="downloadPDF()">
+      📄 Download PDF — <span id="pdfDateLabel"></span>
+    </button>
+  </div>
+</div>
+<div class="print-date" id="printDateLine"></div>
+
+<div id="historyTab" class="hidden">
+  <div class="history-wrap" id="historyList"></div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script>
+const MODELS = [
+  "PC 75","PC 136","PC 205","PC 210","PC 210 LC",
+  "PC 300 Dom","PC 350 Dom","PC 300 Exp","PC 350 Exp","PC 450","PC 500"
+];
+const STORAGE_KEY = "revo_tracker_data";
+const MAX_DAYS = 20;
+
+function todayKey() { return new Date().toISOString().split("T")[0]; }
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - MAX_DAYS);
+    const out = {};
+    for (const [d,v] of Object.entries(parsed))
+      if (new Date(d) >= cutoff) out[d] = v;
+    return out;
+  } catch { return {}; }
+}
+
+function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(allData)); }
+
+function initDay() {
+  return MODELS.reduce((a,m) => { a[m]={pdi:0,okTag:0,assyShop:0}; return a; }, {});
+}
+
+function getDay(date) {
+  if (!allData[date]) allData[date] = initDay();
+  return allData[date];
+}
+
+let allData = loadData();
+let selectedDate = todayKey();
+let editMode = false; // true = past date edit unlocked
+
+const dateInput = document.getElementById("dateInput");
+dateInput.value = selectedDate;
+updateBadge();
+updateLockUI();
+
+dateInput.addEventListener("change", () => {
+  selectedDate = dateInput.value;
+  editMode = false;
+  updateBadge();
+  updateLockUI();
+  renderRows();
+  renderSummary();
+  updatePdfLabel();
+});
+
+function isToday() { return selectedDate === todayKey(); }
+
+function updateBadge() {
+  document.getElementById("todayBadge").classList.toggle("hidden", !isToday());
+}
+
+function updateLockUI() {
+  const lockBanner    = document.getElementById("lockBanner");
+  const editingBanner = document.getElementById("editingBanner");
+  if (isToday()) {
+    lockBanner.classList.add("hidden");
+    editingBanner.classList.add("hidden");
+  } else if (editMode) {
+    lockBanner.classList.add("hidden");
+    editingBanner.classList.remove("hidden");
+  } else {
+    lockBanner.classList.remove("hidden");
+    editingBanner.classList.add("hidden");
+  }
+}
+
+function enableEdit() {
+  editMode = true;
+  updateLockUI();
+  renderRows();
+  showToast("Edit mode ON ✏️", true);
+}
+
+function disableEdit() {
+  editMode = false;
+  updateLockUI();
+  renderRows();
+  showToast("Changes saved ✅", true);
+}
+
+function canEdit() {
+  return isToday() || editMode;
+}
+
+function switchTab(tab) {
+  document.getElementById("entryTab").classList.toggle("hidden", tab !== "entry");
+  document.getElementById("historyTab").classList.toggle("hidden", tab !== "history");
+  document.getElementById("tabEntry").classList.toggle("active", tab === "entry");
+  document.getElementById("tabHistory").classList.toggle("active", tab === "history");
+  if (tab === "history") renderHistory();
+}
+
+function update(model, field, delta) {
+  if (!canEdit()) {
+    showToast("🔒 Tap Edit to modify", false);
+    return;
+  }
+  const day = getDay(selectedDate);
+  day[model][field] = Math.max(0, (day[model][field]||0) + delta);
+  saveData();
+  const el = document.getElementById("v-"+model+"-"+field);
+  if (el) el.textContent = day[model][field];
+  renderSummary();
+  showToast(delta > 0 ? "Added ✓" : "Removed ✗", delta > 0);
+}
+
+function counterHTML(model, field, color) {
+  const val = (getDay(selectedDate)[model]||{})[field]||0;
+  const id = "v-"+model+"-"+field;
+  const locked = !canEdit();
+  if (locked) {
+    return `<div class="counter-locked">
+      <div class="counter-locked-val" style="color:${color}">${val}</div>
+      <div class="counter-locked-label">🔒</div>
+    </div>`;
+  }
+  return `<div class="counter">
+    <div class="counter-val" style="color:${color}" id="${id}">${val}</div>
+    <div class="counter-btns">
+      <button class="btn-minus" onclick="update('${model}','${field}',-1)">−</button>
+      <button class="btn-plus"  onclick="update('${model}','${field}',1)">+</button>
+    </div>
+  </div>`;
+}
+
+function renderRows() {
+  document.getElementById("modelRows").innerHTML = MODELS.map(m => `
+    <div class="model-row">
+      <div class="model-name">${m}</div>
+      ${counterHTML(m,"pdi","#1a73e8")}
+      ${counterHTML(m,"okTag","#43a047")}
+      ${counterHTML(m,"assyShop","#e65100")}
+    </div>`).join("");
+}
+
+function renderSummary() {
+  const day = getDay(selectedDate);
+  let pdi=0, ok=0, assy=0;
+  MODELS.forEach(m=>{pdi+=day[m].pdi||0; ok+=day[m].okTag||0; assy+=day[m].assyShop||0;});
+  document.getElementById("summaryCard").innerHTML = `
+    <div class="summary-title">DAILY SUMMARY — ${selectedDate}</div>
+    <div class="summary-stats">
+      <div class="stat-item"><div class="stat-val" style="color:#1a73e8">${pdi}</div><div class="stat-label">Total PDI</div></div>
+      <div class="stat-item"><div class="stat-val" style="color:#43a047">${ok}</div><div class="stat-label">Total OK Tag</div></div>
+      <div class="stat-item"><div class="stat-val" style="color:#e65100">${assy}</div><div class="stat-label">Assy Shop</div></div>
+      <div class="stat-item"><div class="stat-val" style="color:#f7971e">${MODELS.length}</div><div class="stat-label">Models</div></div>
+    </div>`;
+}
+
+function renderHistory() {
+  const days = Object.keys(allData).sort().reverse();
+  const wrap = document.getElementById("historyList");
+  if (!days.length) {
+    wrap.innerHTML = `<div class="history-empty">No history yet.<br>Start adding data! 📋</div>`;
+    return;
+  }
+  wrap.innerHTML = days.map(date => {
+    const d = allData[date];
+    let pdi=0,ok=0,assy=0;
+    MODELS.forEach(m=>{if(d[m]){pdi+=d[m].pdi||0;ok+=d[m].okTag||0;assy+=d[m].assyShop||0;}});
+    const dt = new Date(date+"T00:00:00");
+    const mon = dt.toLocaleString("en-IN",{month:"short"}).toUpperCase();
+    const label = dt.toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"});
+    const isT = date === todayKey();
+    return `<div class="history-card" onclick="goToDate('${date}')">
+      <div class="history-date-box">
+        <div class="history-day">${dt.getDate()}</div>
+        <div class="history-month">${mon}</div>
+      </div>
+      <div class="history-info">
+        <div class="history-info-title">${label}${isT?' <span style="background:#ffd200;color:#1a1a1a;font-size:8px;padding:2px 6px;border-radius:10px;font-weight:800;">TODAY</span>':''}</div>
+        <div class="history-info-sub">
+          PDI: <span style="color:#4fc3f7;font-weight:700">${pdi}</span> &nbsp;
+          OK Tag: <span style="color:#81c784;font-weight:700">${ok}</span> &nbsp;
+          Assy: <span style="color:#ffb74d;font-weight:700">${assy}</span>
+        </div>
+      </div>
+      <div class="history-arrow">›</div>
+    </div>`;
+  }).join("") + `<div class="history-footer">Auto-deletes after ${MAX_DAYS} days • ${days.length} days stored</div>`;
+}
+
+function goToDate(date) {
+  selectedDate = date;
+  editMode = false;
+  dateInput.value = date;
+  updateBadge();
+  updateLockUI();
+  switchTab("entry");
+  renderRows();
+  renderSummary();
+  updatePdfLabel();
+}
+
+let toastTimer;
+function showToast(msg, isAdd) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = "toast "+(isAdd?"add":"remove");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ t.className="toast hidden"; }, 2000);
+}
+
+function updatePdfLabel() {
+  const dt = new Date(selectedDate + "T00:00:00");
+  const label = dt.toLocaleDateString("en-IN", {weekday:"short", day:"numeric", month:"short", year:"numeric"});
+  const el = document.getElementById("pdfDateLabel");
+  if (el) el.textContent = label;
+  const pl = document.getElementById("printDateLine");
+  if (pl) pl.textContent = "Date: " + label + "  |  Generated: " + new Date().toLocaleString("en-IN");
+}
+
+function downloadPDF() {
+  updatePdfLabel();
+  setTimeout(() => window.print(), 100);
+}
+
+renderRows();
+renderSummary();
+updatePdfLabel();
+</script>
+</body>
+</html>
